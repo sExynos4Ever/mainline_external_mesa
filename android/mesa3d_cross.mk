@@ -82,8 +82,14 @@ MESA3D_GLES_BINS := \
     $($(M_TARGET_PREFIX)MESA3D_LIBGLESV1_BIN) \
     $($(M_TARGET_PREFIX)MESA3D_LIBGLESV2_BIN) \
 
+MESA_NINJA := $(AOSP_ABSOLUTE_PATH)/prebuilts/build-tools/$(HOST_PREBUILT_TAG)/bin/ninja
+MESA_MESON_ENV := PYTHONDONTWRITEBYTECODE=1 \
+	PYTHONPATH=$(AOSP_ABSOLUTE_PATH)/external/python/mako:$(AOSP_ABSOLUTE_PATH)/external/python/markupsafe/src:$(AOSP_ABSOLUTE_PATH)/external/python/pyyaml/lib \
+	NINJA=$(MESA_NINJA) \
+	PATH=$(AOSP_ABSOLUTE_PATH)/prebuilts/mesa-build-dep/bin:/usr/bin:/usr/local/bin:/bin:/sbin:$$PATH
+
 MESON_GEN_NINJA := \
-	cd $(MESON_OUT_DIR) && PATH=$(AOSP_ABSOLUTE_PATH)/prebuilts/mesa-build-dep/bin:/usr/bin:/usr/local/bin:$$PATH meson ./build \
+	cd $(MESON_OUT_DIR) && $(MESA_MESON_ENV) meson setup ./build \
 	--cross-file $(call relative-to-absolute,$(MESON_GEN_DIR))/aosp_cross        \
 	--buildtype=release                                                          \
 	-Dplatforms=android                                                          \
@@ -101,7 +107,7 @@ MESON_GEN_NINJA := \
 	-Dandroid-libbacktrace=disabled                                              \
 	$(BOARD_MESA3D_MESON_ARGS)                                                   \
 
-MESON_BUILD := PATH=$(AOSP_ABSOLUTE_PATH)/prebuilts/mesa-build-dep/bin:/usr/bin:/bin:/sbin:$$PATH ninja -C $(MESON_OUT_DIR)/build
+MESON_BUILD := $(MESA_MESON_ENV) $(MESA_NINJA) -C $(MESON_OUT_DIR)/build
 
 $(MESON_GEN_FILES_TARGET): MESON_CPU_FAMILY := $(subst arm64,aarch64,$(TARGET_$(M_TARGET_PREFIX)ARCH))
 
